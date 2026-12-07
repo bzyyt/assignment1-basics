@@ -117,17 +117,17 @@ Unicode 是一个文本编码标准，它将字符映射到整数代码点。截
 ```txt
 >>> test_string = "hello! 你怎么是"
 >>> utf8-encoded = test_string.encode("utf-8")
->>> print utf8-encoded)
+>>> print (utf8-encoded)
 b'hello! \xe3\x81\x93\xe3\x82\x93\xe3\x81\xab\xe3\x81\xa1\xe3\x81\xaf!"
 >>> print(typeutf8-encoded))
 <class 'bytes">
 >>> # 获取编码字符串的字节值（0到255的整数）。
->>> list utf8-encoded)
+>>> list (utf8-encoded)
 [104, 101, 108, 108, 111, 33, 32, 227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175, 33]
 >>> # 一个字节不一定对应一个Unicode字符！
 >>> print(len(test_string))
 13
->>> print(len utf8-encoded))
+>>> print(len(utf8-encoded))
 23
 >>> print utf8-encodeddecode("utf-8"))
 hello! 你怎么是
@@ -144,7 +144,7 @@ hello! 你怎么是
 (b) 考虑以下（不正确的）函数，它旨在将 UTF-8 字节字符串解码为 Unicode 字符串。为什么这个函数不正确？提供一个产生错误结果的输入字节字符串示例。
 
 ```python
-defdecodeutf8_bytes_to_str WRONG(bytes): return".join([bytes([b]).decode("utf-8")for b in bytestring])   
+def decodeutf8_bytes_to_str WRONG(bytes): return "".join([bytes([b]).decode("utf-8")for b in bytestring])   
 >>>decodeutf8_bytes_to_str WRONG("hello".encode("utf-8")) 'hello'
 ```
 
@@ -156,13 +156,9 @@ defdecodeutf8_bytes_to_str WRONG(bytes): return".join([bytes([b]).decode("utf-8"
 
 # 2.3 子词分词
 
-虽然字节级分词可以缓解词级分词器面临的词汇表外问题，但将文本分词为字节会导致输入序列非常长。这会减慢模型训练速度，因为
-
-<output>
-一个包含10个单词的句子在词级别语言模型中可能只有10个词元，但在字符级别模型中可能包含50个或更多词元（取决于单词的长度）。处理这些更长的序列需要模型在每个步骤中进行更多的计算。此外，基于字节序列的语言建模很困难，因为更长的输入序列会在数据中产生长期依赖。
+虽然字节级分词可以缓解词级分词器面临的词汇表外问题，但将文本分词为字节会导致输入序列非常长。这会减慢模型训练速度，因为一个包含10个单词的句子在词级别语言模型中可能只有10个词元，但在字符级别模型中可能包含50个或更多词元（取决于单词的长度）。处理这些更长的序列需要模型在每个步骤中进行更多的计算。此外，基于字节序列的语言建模很困难，因为更长的输入序列会在数据中产生长期依赖。
 
 子词分词器是词级别分词器和字节级别分词器之间的一种折衷。请注意，字节级别分词器的词汇表有256个条目（字节值为0到225）。子词分词器通过更大的词汇表大小来换取对输入字节序列更好的压缩。例如，如果字节序列 b'the' 在我们的原始文本训练数据中经常出现，那么在词汇表中为其分配一个条目可以将这个3词元的序列减少到一个词元。
-</output>
 
 我们如何选择这些子词单元添加到我们的词汇表中？Sennrich 等人 [2016] 提出使用字节对编码 (BPE；Gage, 1994)，这是一种压缩算法，它迭代地将最常见的字节对替换（“合并”）为单个、新的未使用索引。请注意，此算法将子词词元添加到我们的词汇表中，以最大化输入序列的压缩——如果一个词在我们的输入文本中出现的次数足够多，它将被表示为单个子词单元。
 
