@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterable, Iterator
 
 import regex
@@ -13,6 +14,20 @@ class Tokenizer:
     special_tokens: list[str] | None = None
     set_special_tokens: set[str]
     special_tokens_regex_compiled: regex.Pattern[str] | None
+
+    bs = list(range(ord("!"), ord("~") + 1)) + list(range(ord("¡"), ord("¬") + 1)) + list(range(ord("®"), ord("ÿ") + 1))
+    cs = bs[:]
+    n = 0
+    for b in range(2**8):
+        if b not in bs:
+            # If this integer isn't in our list of visually-representable
+            # charcters, then map it to the next nice character (offset by 256)
+            bs.append(b)
+            cs.append(2**8 + n)
+            n += 1
+    characters = [chr(n) for n in cs]
+    decode_dict = dict(zip(characters, bs))
+    encode_dict = dict(zip(bs, characters))
 
     def __init__(
         self, vocab: dict[int, bytes], merges: list[tuple[bytes, bytes]], special_tokens: list[str] | None = None
@@ -38,7 +53,30 @@ class Tokenizer:
 
     @classmethod
     def from_files(cls, vocab_filepath, merges_filepath, special_tokens=None):
-        pass
+        def str_to_bytes(str: str) -> bytes:
+            return bytes([Tokenizer.decode_dict[v] for v in str])
+
+        with open(vocab_filepath, mode="r", encoding="utf-8") as f:
+            data: dict[str, int] = json.load(f)
+            vocab = {v: str_to_bytes(k) for k, v in data.items()}
+        with open(merges_filepath, mode="r", encoding="utf-8") as f:
+            merges: list[tuple[bytes, bytes]] = []
+            for line in f:
+                cleaned_line = line.rstrip()
+                if cleaned_line and len(cleaned_line.split(" ")) == 2:
+                    merges.append(tuple(map(str_to_bytes, cleaned_line.split(" "))))
+        return cls(vocab, merges, special_tokens)
+
+    def save_files(self, vocab_filepath, merges_filepath):
+        def bytes_to_str(by: bytes):
+            return "".join([Tokenizer.encode_dict[v] for v in by])
+
+        with open(vocab_filepath, "w", encoding="utf-8") as f:
+            data = {bytes_to_str(v): k for k, v in self.vocab.items()}
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        with open(merges_filepath, "w", encoding="utf-8") as f:
+            data = [bytes_to_str(v[0]) + " " + bytes_to_str(v[1]) for v in self.merges]
+            f.write("\n".join(data))
 
     def encode(self, text: str) -> list[int]:
         words_lists: list[str]
